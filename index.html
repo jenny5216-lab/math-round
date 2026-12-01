@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17172a">
+<title>數學符號摩天輪</title>
+<style>
+:root{color-scheme:dark;--bg:#17172a;--panel:#24243b;--line:#777796;--text:#f7f5ff;--muted:#b8b5cc;--accent:#ffc857}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#303052,#17172a 65%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;display:flex;justify-content:center;padding:18px}
+main{width:min(100%,620px);display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:1.15rem;margin:0;letter-spacing:.04em}
+#round{color:var(--muted);font-size:.95rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 12px 32px #0003}
+.center{text-align:center}
+.hint{color:var(--muted);font-size:.9rem}
+svg{display:block;width:100%;height:auto;max-height:420px;overflow:visible}
+.seat,.block{cursor:pointer;outline:none}
+.seat rect,.block rect{fill:#30304c;stroke:#eeeafa;stroke-width:2.5}
+.seat text,.block text{fill:#fff}
+.seat:focus rect,.block:focus rect{stroke:var(--accent);stroke-width:4}
+#plank{transform-origin:170px 118px;transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+button{border:1px solid #aaa8c4;background:#343451;color:white;border-radius:12px;padding:12px 14px;font-size:1rem;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:var(--accent);color:#252035;border-color:var(--accent)}
+.hidden{display:none!important}
+.symbol{font-size:2.7rem;font-weight:800;margin:4px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.answers button{min-height:54px;overflow-wrap:anywhere}
+#feedback{font-weight:800;min-height:28px;margin:12px 0}
+#question{font-size:1.18rem;font-weight:750;line-height:1.55;margin:14px 0}
+#hint{background:#30304c;border-radius:12px;padding:12px;line-height:1.55}
+#lockmsg{min-height:22px}
+@media(max-width:400px){body{padding:10px}.panel{padding:10px}.answers button{padding:10px 6px;font-size:.92rem}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🎡 MATH SYMBOL WHEEL</h1><span id="round">第 1 局</span></header>
+<section id="home" class="panel">
+<div class="center hint">點選摩天輪上的任一個符號</div>
+<svg viewBox="0 0 320 280" aria-label="持續旋轉的數學符號摩天輪">
+ <path d="M160 120 L108 250 H212 Z" fill="#30304c" stroke="#eeeafa" stroke-width="4"/>
+ <path d="M96 252 H224" stroke="#eeeafa" stroke-width="4" stroke-linecap="round"/>
+ <g id="rotor">
+  <circle cx="160" cy="120" r="90" fill="none" stroke="#eeeafa" stroke-width="4"/>
+  <circle cx="160" cy="120" r="84" fill="none" stroke="#777796" stroke-width="1.5"/>
+  <g stroke="#eeeafa" stroke-width="2.5"><path d="M160 30 V210 M70 120 H250 M96.4 56.4 L223.6 183.6 M223.6 56.4 L96.4 183.6"/></g>
+ </g>
+ <g id="seats"></g>
+ <circle cx="160" cy="120" r="21" fill="#24243b" stroke="#eeeafa" stroke-width="4"/>
+ <circle cx="160" cy="120" r="12" fill="#24243b" stroke="#eeeafa" stroke-width="2.5"/>
+ <circle cx="160" cy="120" r="3" fill="#eeeafa"/>
+</svg>
+<div id="note" class="center hint">每局隨機抽出 8 種不同符號</div>
+</section>
+<section id="board" class="panel hidden">
+<div class="center hint">選中的符號</div><div id="symbol" class="center symbol"></div>
+<div class="center hint">點擊方塊選擇難度；選定後就不能更改</div>
+<svg viewBox="0 0 340 205" aria-label="蹺蹺板難度選擇">
+ <path d="M170 118 L117 190 H223 Z" fill="none" stroke="#eeeafa" stroke-width="4"/>
+ <path d="M105 193 H235" stroke="#eeeafa" stroke-width="4"/>
+ <g id="plank">
+  <rect x="26" y="108" width="288" height="15" fill="#30304c" stroke="#eeeafa" stroke-width="3"/>
+  <g id="easy" class="block" tabindex="0" role="button" aria-label="選擇簡單">
+   <rect x="20" y="58" width="82" height="50" rx="4"/><text x="61" y="89" text-anchor="middle" font-size="17" font-weight="bold">簡單</text>
+  </g>
+  <g id="hard" class="block" tabindex="0" role="button" aria-label="選擇困難">
+   <rect x="238" y="58" width="82" height="50" rx="4"/><text x="279" y="89" text-anchor="middle" font-size="17" font-weight="bold">困難</text>
+  </g>
+ </g>
+ <circle cx="170" cy="118" r="15" fill="#24243b" stroke="#eeeafa" stroke-width="3"/>
+</svg>
+<div id="lockmsg" class="center hint">請選擇簡單或困難</div>
+</section>
+<section id="quiz" class="panel hidden">
+<div class="hint" style="display:flex;justify-content:space-between"><span id="tag"></span><span id="level"></span></div>
+<div id="hint" style="margin-top:12px"></div>
+<div id="question"></div>
+<div id="answers" class="answers"></div>
+<div id="feedback" class="center"></div>
+<button id="next" class="primary hidden" style="width:100%">下一局 →</button>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+/* 擴充的常見數學符號庫；每局抽 8 個，並避開上一局的 8 個。 */
+const bank=[
+['∫','積分','把很多小數量累積起來','計算定積分','簡單：把 1+1+1 累積起來是多少？','3',['1','2','3','4'],'困難：∫₀³(2x+1)dx 等於多少？','12',['9','10','12','15']],
+['∬','二重積分','在平面區域上累積','二重積分計算','簡單：∬ 是一種累積符號，通常比 ∫ 多一個積分方向。它叫什麼？','二重積分',['單積分','二重積分','乘法','除法'],'困難：∬ 在多變數微積分中常用來計算什麼？','平面區域上的累積量',['直線斜率','平面區域上的累積量','角度','質數']],
+['∮','閉合積分','沿封閉路徑累積','閉合路徑積分','簡單：∮ 和 ∫ 很像，但常用在封閉路徑。它表示哪種積分？','閉合路徑積分',['普通加法','閉合路徑積分','平方根','平均數'],'困難：∮ 常見於哪一類計算？','沿封閉曲線的積分',['三角形面積','沿封閉曲線的積分','整數除法','資料平均']],
+['Δ','變化量','表示前後的差異','判別式與變化量','簡單：數字從 2 變成 5，增加多少？','3',['2','3','5','7'],'困難：2x²−7x+3=0 的判別式 Δ=b²−4ac 是多少？','25',['16','21','25','49']],
+['π','圓周率','約等於 3.14','圓弧與扇形計算','簡單：π（圓周率）大約是多少？','3.14',['1.41','2.5','3.14','4.14'],'困難：半徑 5 的半圓弧長是多少？','5π',['2.5π','5π','10π','25π']],
+['√','平方根','找出哪個數乘自己會得到原數','根式運算','簡單：√9 是哪個數字？','3',['2','3','6','9'],'困難：√(3²+4²) 等於多少？','5',['3','4','5','7']],
+['∞','無限大','沒有盡頭','無窮極限','簡單：∞ 代表什麼意思？','沒有盡頭',['等於零','沒有盡頭','等於一','負數'],'困難：lim(x→∞)(3x²+1)/(x²+2) 等於多少？','3',['1','2','3','∞']],
+['θ','角度符號','常用來代表一個角','三角函數','簡單：θ 常用來代表什麼？','角度',['長度','角度','重量','面積'],'困難：銳角 θ 的 tan θ=√3，θ 是多少？','60°',['30°','45°','60°','90°']],
+['Σ','求和符號','把一串數字加起來','級數計算','簡單：2+3 的總和是多少？','5',['2','3','5','6'],'困難：Σ(k=1 到 5)(2k+1) 等於多少？','35',['25','30','35','40']],
+['∂','偏微分符號','只觀察其中一個變數的變化','偏微分計算','簡單：f=x+y，只讓 x 增加 1，y 不變，f 會增加多少？','1',['0','1','2','y'],'困難：f=x²y+3xy²，∂f/∂x 等於？','2xy+3y²',['2xy','2xy+3y²','x²+6xy','y²']],
+['∇','梯度算子','向量微分的一種符號','梯度計算','簡單：∇ 是數學裡常見的哪一類符號？','向量微分算子',['加法','向量微分算子','圓周率','角度'],'困難：若 f=x²+y²，∇f 是？','(2x,2y)',['(x,y)','(2x,2y)','(x²,y²)','(2,2)']],
+['±','正負號','表示正數或負數兩種可能','方程式雙根','簡單：± 表示哪兩種可能？','正或負',['只有正數','只有負數','正或負','零'],'困難：x²=9 的解可寫成？','±3',['3','−3','±3','9']],
+['×','乘法符號','表示重複相加','代數乘法','簡單：3×2 等於多少？','6',['5','6','7','8'],'困難：(2x)(3x²) 等於？','6x³',['5x³','6x²','6x³','6x⁴']],
+['÷','除法符號','表示平均分配或相除','代數除法','簡單：8÷2 等於多少？','4',['2','3','4','6'],'困難：(12x³)÷(3x) 等於？','4x²',['4x','4x²','9x²','4x³']],
+['≈','約等於','表示數值很接近','近似值計算','簡單：≈ 表示什麼？','約等於',['大於','小於','約等於','不等於'],'困難：π 取小數點後兩位約等於？','3.14',['3.12','3.14','3.41','3.04']],
+['≠','不等於','表示兩邊不相同','不等式判斷','簡單：3≠4 表示什麼？','3 不等於 4',['3 大於 4','3 等於 4','3 不等於 4','3 小於 4'],'困難：若 x≠2，下列哪個值可以是 x？','3',['2','3','2.0','2.00']],
+['≤','小於或等於','小於或剛好相等','不等式求解','簡單：5≤8 表示什麼？','5 小於或等於 8',['5 大於 8','5 小於或等於 8','5 不等於 8','5 等於 8'],'困難：x≤4，下列哪個數符合？','−2',['5','6','−2','7']],
+['≥','大於或等於','大於或剛好相等','不等式求解','簡單：7≥3 表示什麼？','7 大於或等於 3',['7 小於 3','7 大於或等於 3','7 不等於 3','7 等於 3'],'困難：x≥−1，下列哪個數符合？','2',['−3','−2','−4','2']],
+['≡','恆等或同餘','依數學情境表示相同關係','恆等式與同餘','簡單：≡ 常用來表示哪一種關係？','恆等或同餘',['約等於','恆等或同餘','大於','乘法'],'困難：在模 5 下，12 與哪個數同餘？','2',['1','2','3','4']],
+['∝','正比','兩個量按固定比例一起變化','比例關係','簡單：∝ 通常表示什麼？','成正比',['垂直','成正比','不等於','平方根'],'困難：若 y∝x 且 x 加倍，y 會如何？','加倍',['不變','減半','加倍','變成零']],
+['∠','角','兩條線形成的角','角度計算','簡單：∠ABC 表示什麼？','一個角',['一條線','一個角','一個圓','一個數列'],'困難：三角形內角和是多少？','180°',['90°','120°','180°','360°']],
+['⊥','垂直','兩條線形成直角','垂直線判斷','簡單：⊥ 表示兩條線怎樣？','互相垂直',['平行','互相垂直','重合','相等'],'困難：兩條非零斜率直線垂直時，斜率乘積是多少？','−1',['0','1','−1','2']],
+['∥','平行','兩條直線不相交','平行線性質','簡單：∥ 表示什麼？','平行',['垂直','平行','相交','相等'],'困難：平面上兩條不同的平行直線有幾個交點？','0',['0','1','2','無限多']],
+['∴','所以','表示推理後的結論','數學證明','簡單：∴ 在數學句子裡通常表示什麼？','所以',['因為','所以','不等於','約等於'],'困難：證明題中 ∴ 通常放在哪裡？','結論前',['題目最前面','結論前','分母位置','指數位置']],
+['∵','因為','表示推理的理由','數學證明','簡單：∵ 在數學句子裡通常表示什麼？','因為',['所以','因為','乘以','大於'],'困難：證明題中 ∵ 通常用來引出什麼？','理由',['答案選項','理由','角度','座標']],
+['∈','屬於','表示元素在某個集合中','集合判斷','簡單：2∈{1,2,3} 表示什麼？','2 屬於這個集合',['2 不在集合中','2 屬於這個集合','集合是空的','2 大於集合'],'困難：若 A={1,2,3}，下列何者成立？','2∈A',['4∈A','2∈A','0∈A','5∈A']],
+['∉','不屬於','表示元素不在某個集合中','集合判斷','簡單：4∉{1,2,3} 表示什麼？','4 不在這個集合',['4 在集合中','4 不在這個集合','集合有四個元素','4 等於 3'],'困難：若 A={a,b,c}，下列何者成立？','d∉A',['a∉A','b∉A','d∉A','c∉A']],
+['⊂','子集合','一個集合的元素都在另一集合裡','集合包含關係','簡單：子集合是什麼？','所有元素都包含在另一集合中的集合',['沒有元素的集合','所有元素都包含在另一集合中的集合','一個數字','一條線'],'困難：若 A={1,2}、B={1,2,3}，哪個關係成立？','A⊂B',['B⊂A','A⊂B','A=B','A∩B=∅']],
+['∪','聯集','把兩個集合的元素合在一起','集合運算','簡單：∪ 表示把集合怎樣合起來？','合在一起',['找共同元素','合在一起','相減','平方'],'困難：{1,2}∪{2,3} 等於？','{1,2,3}',['{1}','{2}','{1,2,3}','{1,2,2,3}']],
+['∩','交集','找出兩個集合共同的元素','集合運算','簡單：∩ 要找的是什麼？','共同元素',['全部元素','共同元素','最大數','最小數'],'困難：{1,2}∩{2,3} 等於？','{2}',['{1}','{2}','{3}','{1,2,3}']],
+['∅','空集合','沒有任何元素的集合','集合運算','簡單：空集合有幾個元素？','0',['0','1','2','無限多'],'困難：{1,2}∩{3,4} 等於？','∅',['{1}','{2}','∅','{1,2,3,4}']],
+['∀','任意','表示每一個都符合','全稱量詞','簡單：∀ 的意思最接近哪個詞？','所有',['有些','所有','沒有','只有一個'],'困難：∀x∈ℝ，x²≥0 是什麼意思？','每個實數的平方都不小於零',['只有正數平方非負','每個實數的平方都不小於零','存在一個負平方','x 一定等於零']],
+['∃','存在','表示至少有一個符合','存在量詞','簡單：∃ 的意思最接近哪個詞？','存在',['所有','存在','沒有','永遠'],'困難：∃x∈ℝ，使 x²=4 表示什麼？','至少有一個實數平方等於 4',['所有實數平方都等於 4','至少有一個實數平方等於 4','沒有實數平方等於 4','x 必須等於 0']],
+['⇒','推出','前面的條件可以推出後面的結論','邏輯推論','簡單：A⇒B 表示 A 可以推出什麼？','B',['A','B','非 A','非 B'],'困難：若 P⇒Q 且 P 為真，可以推出？','Q 為真',['Q 為真','Q 為假','P 為假','無法判斷']],
+['⇔','若且唯若','兩個方向都能互相推出','等價命題','簡單：⇔ 表示兩邊的關係是什麼？','互相等價',['只有左邊成立','互相等價','完全無關','不相等'],'困難：P⇔Q 代表哪兩個方向都成立？','P⇒Q 且 Q⇒P',['只有 P⇒Q','只有 Q⇒P','P⇒Q 且 Q⇒P','兩者都不成立']],
+['!','階乘','連續正整數相乘','階乘計算','簡單：3! 等於 3×2×1，答案是多少？','6',['3','5','6','9'],'困難：5! 等於多少？','120',['24','60','100','120']],
+['|x|','絕對值','數線上到 0 的距離','絕對值方程','簡單：|−3| 等於多少？','3',['−3','0','3','6'],'困難：|x−2|=3 的解有哪些？','x=5 或 x=−1',['x=1 或 5','x=5 或 −1','x=−5 或 1','x=2']],
+['log','對數','指數運算的反向','對數方程','簡單：log₁₀(100) 等於多少？','2',['1','2','10','100'],'困難：log₂(8) 等於多少？','3',['2','3','4','8']],
+['ln','自然對數','以 e 為底的對數','自然對數計算','簡單：ln 是哪一種對數？','自然對數',['常用對數','自然對數','二進位數','平方根'],'困難：ln(e³) 等於多少？','3',['1','e','3','e³']],
+['sin','正弦','三角函數的一種','正弦定理與函數','簡單：sin 是哪一類函數？','三角函數',['對數函數','三角函數','指數函數','集合符號'],'困難：sin 30° 等於多少？','1/2',['0','1/2','√3/2','1']],
+['cos','餘弦','三角函數的一種','餘弦定理與函數','簡單：cos 是哪一類函數？','三角函數',['對數函數','三角函數','指數函數','集合符號'],'困難：cos 60° 等於多少？','1/2',['0','1/2','√3/2','1']],
+['tan','正切','正弦除以餘弦','正切函數','簡單：tan 是哪一類函數？','三角函數',['對數函數','三角函數','指數函數','集合符號'],'困難：tan 45° 等於多少？','1',['0','1/2','1','√3']],
+['lim','極限','數值逐漸靠近哪裡','極限計算','簡單：lim 是數學裡哪個概念的縮寫？','極限',['平均','極限','乘積','面積'],'困難：lim(x→2)(x+3) 等於多少？','5',['2','3','5','6']],
+['f(x)','函數','輸入數字後得到對應輸出','函數分析','簡單：f(2)=5 表示輸入 2 時輸出多少？','5',['2','3','5','7'],'困難：若 f(x)=x²−1，f(3) 等於多少？','8',['6','8','9','10']],
+['x̄','平均值','資料的算術平均','統計平均值','簡單：2 和 4 的平均值是多少？','3',['2','3','4','6'],'困難：資料 2、4、6、8 的平均值是多少？','5',['4','5','6','20']],
+['σ','標準差','描述資料分散程度','變異數與標準差','簡單：標準差主要描述資料的什麼？','分散程度',['顏色','分散程度','資料筆數','最大值'],'困難：一組資料每個值都相同，其標準差是多少？','0',['−1','0','1','無限大']],
+['μ','母體平均數','整個母體的平均值','統計推論','簡單：μ 在統計學常代表什麼？','母體平均數',['中位數','母體平均數','最大值','標準差'],'困難：資料 2、4、6 的母體平均數是多少？','4',['2','3','4','6']],
+['ρ','相關係數符號','常用來表示相關程度','相關分析','簡單：ρ 常在統計中代表什麼？','相關係數',['圓周率','相關係數','角度','階乘'],'困難：相關係數 ρ 的範圍通常是多少？','−1 到 1',['0 到 100','−1 到 1','1 到 10','負無限到正無限']],
+['ℝ','實數集合','數線上所有實數','實數範圍','簡單：ℝ 代表哪一類數字的集合？','實數',['自然數','實數','複數以外的數','只有整數'],'困難：下列哪個數屬於 ℝ？','√2',['√2','i','2+i','√−1']],
+['ℕ','自然數集合','像 1、2、3 這樣的數','數論','簡單：1、2、3 通常屬於哪個集合？','自然數',['複數','自然數','無理數','負整數'],'困難：下列哪個一定不是自然數？','−2',['1','3','10','−2']],
+['ℤ','整數集合','包含負整數、零和正整數','整數性質','簡單：−2、0、3 屬於哪一類數？','整數',['分數','整數','虛數','無理數'],'困難：下列哪個不屬於 ℤ？','1/2',['−3','0','1/2','8']],
+['ℚ','有理數集合','可以寫成兩個整數相除的數','有理數運算','簡單：1/2 屬於哪一類數？','有理數',['無理數','有理數','虛數','只有自然數'],'困難：下列哪個是有理數？','0.75',['π','√2','0.75','e']],
+['ℂ','複數集合','包含實數和虛數','複數運算','簡單：複數集合 ℂ 包含哪一類數？','實數和虛數',['只有正整數','只有分數','實數和虛數','只有角度'],'困難：(2+3i)+(1−i) 等於？','3+2i',['3+4i','1+2i','3+2i','2−2i']],
+['i','虛數單位','滿足 i²=−1','複數計算','簡單：虛數單位 i 的平方是多少？','−1',['1','−1','0','i'],'困難：(2i)² 等於多少？','−4',['4','−4','2i','−2i']],
+['→','箭頭或趨近符號','依情境表示方向、對應或趨近','極限與映射','簡單：在 x→2 中，箭頭表示 x 正在怎樣？','趨近 2',['等於 0','趨近 2','大於 2','乘以 2'],'困難：lim(x→0) x² 等於多少？','0',['−1','0','1','無限大']],
+['∏','連乘符號','把一串數字乘起來','乘積計算','簡單：2×3×4 等於多少？','24',['9','12','18','24'],'困難：∏(k=1 到 4) k 等於多少？','24',['10','16','20','24']],
+['⊕','直和或異或符號','依情境表示特定合成運算','代數結構','簡單：⊕ 是普通加號 + 的另一種數學運算符號嗎？','是另一種運算符號',['完全相同於減號','是另一種運算符號','平方根','角度'],'困難：在二進位 XOR 中，1⊕1 等於？','0',['0','1','2','11']],
+['⊗','張量積符號','表示一種乘積運算','張量運算','簡單：⊗ 常表示哪一種運算？','張量積',['除法','張量積','極限','角度'],'困難：線性代數中，A⊗B 通常稱為？','Kronecker 積',['內積','外積','Kronecker 積','行列式']],
+['∼','相似或分布符號','依情境表示相似或服從某分布','機率分布','簡單：數學裡的 ∼ 可能表示什麼？','相似或服從某分布',['只表示加法','相似或服從某分布','平方','垂直'],'困難：X∼N(0,1) 表示 X 服從什麼分布？','標準常態分布',['均勻分布','標準常態分布','二項分布','泊松分布']]
+];
+const bySymbol=new Map(bank.map(x=>[x[0],x]));
+let current=[],previous=[],chosen=null,round=1,angle=0,locked=false,answered=false,animationStarted=false;
+const seats=[];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function show(id){['home','board','quiz'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function makeSeats(){
+ for(let i=0;i<8;i++){
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','seat');g.setAttribute('tabindex','0');g.setAttribute('role','button');
+  const r=document.createElementNS(NS,'rect');r.setAttribute('x',-18);r.setAttribute('y',-16);r.setAttribute('width',36);r.setAttribute('height',32);r.setAttribute('rx',4);
+  const t=document.createElementNS(NS,'text');t.setAttribute('text-anchor','middle');t.setAttribute('y',7);t.setAttribute('font-size',18);t.setAttribute('font-weight','bold');
+  g.append(r,t);
+  const pick=()=>{if(chosen!==null)return;chosen=current[i];locked=false;answered=false;$('symbol').textContent=chosen;$('lockmsg').textContent='請選擇簡單或困難';$('easy').style.pointerEvents='auto';$('hard').style.pointerEvents='auto';$('easy').style.opacity='1';$('hard').style.opacity='1';show('board')};
+  g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}});
+  $('seats').append(g);seats.push(g);
+ }
+}
+function deal(first){
+ let options=first?bank:bank.filter(x=>!previous.some(p=>p[0]===x[0]));
+ if(options.length<8)options=bank;
+ current=shuffle(options).slice(0,8);previous=current.slice();
+ seats.forEach((g,i)=>g.querySelector('text').textContent=current[i][0]);
+ $('note').textContent=`本局 8 種不同符號｜符號庫 ${bank.length} 種｜下一局避開本局符號`;
+ chosen=null;locked=false;answered=false;
+}
+function animate(){
+ angle=(angle+.22)%360;$('rotor').setAttribute('transform',`rotate(${angle} 160 120)`);
+ seats.forEach((g,i)=>{const a=(i*45-90+angle)*Math.PI/180;g.setAttribute('transform',`translate(${160+90*Math.cos(a)} ${120+90*Math.sin(a)})`)});
+ requestAnimationFrame(animate);
+}
+function startQuiz(level){
+ const q=bySymbol.get(chosen),easy=level==='e';
+ const question=easy?q[4]:q[7],correct=easy?q[5]:q[8],choices=easy?q[6]:q[9];
+ answered=false;
+ $('tag').textContent='符號 '+q[0];$('level').textContent=easy?'簡單・新手':'困難・進階';
+ $('hint').textContent=easy?`先認識「${q[0]}」：${q[2]}。`: `進階挑戰：${q[3]}。`;
+ $('question').textContent=question;$('feedback').textContent='';$('next').classList.add('hidden');
+ const area=$('answers');area.innerHTML='';
+ shuffle(choices).forEach(v=>{const b=document.createElement('button');b.textContent=v;b.addEventListener('click',()=>{
+  if(answered)return;answered=true;$('feedback').textContent=v===correct?'✓ 答對了！':'✕ 正確答案：'+correct;
+  [...area.children].forEach(x=>x.disabled=true);$('next').classList.remove('hidden');
+ });area.append(b)});
+ show('quiz');
+}
+function selectDifficulty(level){
+ if(locked||chosen===null)return;
+ locked=true;
+ $('easy').style.pointerEvents='none';$('hard').style.pointerEvents='none';
+ $('easy').style.opacity=level==='e'?'1':'.35';$('hard').style.opacity=level==='h'?'1':'.35';
+ $('lockmsg').textContent=level==='e'?'已鎖定：簡單':'已鎖定：困難';
+ $('plank').style.transform=level==='e'?'rotate(-12deg)':'rotate(12deg)';
+ setTimeout(()=>startQuiz(level),650);
+}
+function bindDifficulty(id,level){const el=$(id);el.addEventListener('click',()=>selectDifficulty(level));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectDifficulty(level)}})}
+bindDifficulty('easy','e');bindDifficulty('hard','h');
+$('next').addEventListener('click',()=>{round++;$('round').textContent=`第 ${round} 局`;$('plank').style.transform='rotate(0deg)';deal(false);show('home')});
+makeSeats();deal(true);if(!animationStarted){animationStarted=true;requestAnimationFrame(animate)}
+})();
+</script>
+</body>
+</html>
